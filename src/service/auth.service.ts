@@ -49,14 +49,14 @@ export class AuthService {
 
 	static async login(req: Request, res: Response) {
 		const reqBody = UserValidation.schemaUserLogin.parse(req.body)
-		const { email, password } = reqBody
-		console.log("Attempting to log in user with email: " + email)
+		const { email, password, rememberMe } = reqBody
 		logger.info("Logging in user with email: " + email)
 
 		const { headers: authHeaders, response } = await auth.api.signInEmail({
 			body: {
 				email: email,
 				password: password,
+				rememberMe: rememberMe,
 			},
 			headers: fromNodeHeaders(req.headers),
 			returnHeaders: true,

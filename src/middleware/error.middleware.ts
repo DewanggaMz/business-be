@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express"
-import { ZodError } from "zod"
+import { success, ZodError } from "zod"
 import { Prisma } from "../generated/prisma/client"
 import { ResponseError } from "../error/error.response"
 import { APIError } from "better-auth"
@@ -14,35 +14,37 @@ export const errorHandler = (
 
 	if (err instanceof ZodError) {
 		return res.status(400).json({
+			success: false,
 			status: "error",
-			message: "Validation failed",
-			errors: err.issues.map((e) => ({
-				path: e.path.join("."),
-				message: e.message,
-			})),
+			errors: {
+				validation: err.issues.map((e) => ({
+					path: e.path.join("."),
+					message: e.message,
+				})),
+				message: "Validation failed",
+			},
 		})
 	}
 
 	if (err instanceof ResponseError) {
 		return res.status(err.status).json({
+			success: false,
 			status: "error",
-			message: err.message,
+			errors: {
+				message: err.message,
+			},
 		})
 	}
 
 	if (err instanceof Prisma.PrismaClientKnownRequestError) {
-		return res.status(400).json({
+		return res.status(500).json({
+			success: false,
 			status: "error",
-			message: "Database error",
-			code: err.code,
-			meta: err.meta,
-		})
-	}
-
-	if ((err as any).code === "BetterAuthError") {
-		return res.status(400).json({
-			status: "error",
-			message: err.message,
+			errors: {
+				message: "Database error occurred",
+				code: err.code,
+				meta: err.meta,
+			},
 		})
 	}
 
@@ -50,7 +52,7 @@ export const errorHandler = (
 		return res.status(err.statusCode || 500).json({
 			success: false,
 			status: err.status,
-			error: {
+			errors: {
 				code: err.body?.code,
 				message: err.body?.message ?? err.message,
 			},
@@ -58,7 +60,11 @@ export const errorHandler = (
 	}
 
 	return res.status(500).json({
+		success: false,
 		status: "error",
-		message: "Internal server error",
+		errors: {
+			code: "INTERNAL_ERROR",
+			message: "Internal server error",
+		},
 	})
 }
